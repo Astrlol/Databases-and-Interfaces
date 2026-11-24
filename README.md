@@ -1,6 +1,10 @@
-# tietokannat_2026
-Oamkin Tietokannat ja rajapinnat -kurssin (Databases and Interfaces) viikkotehtävät.
+# Tietokannat ja rajapinnat
 
-Jokaisen viikon tehtävät ovat omassa kansiossaan. Tehtävät on tehty MySQL:llä (UniServerZ), ja tiedostoissa näkyvät sekä kyselyt että niiden tulokset.
+Oamkin Tietokannat ja rajapinnat -kurssin tehtäväni. Tein ne MySQL:llä (UniServerZ).
 
-Käytetyt tietokannat: oma lemmikkitietokanta (pet ja owner), employees ja sakila.
+Jokaisen viikon tehtävät ovat omassa kansiossaan, ja kansion README:ssä kerron lyhyesti, mikä tiedosto kuuluu mihinkin tehtävään.
+
+- [Viikko2](Viikko2): pet-taulu
+- [Viikko3](Viikko3): Employees osat 1 ja 2, Sakila, pet ja owner
+- [Viikko4](Viikko4): arviointitietokanta ja kirjaston ER-malli
+- [Viikko5](Viikko5): kirjastotietokannan testaus ja aliohjelma (14d)

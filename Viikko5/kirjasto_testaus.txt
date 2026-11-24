@@ -1,0 +1,241 @@
+Kirjastotietokannan testaus
+===========================
+
+OHJE ARVIOIJALLE
+
+Tietokanta: kirjasto
+Taulut on luotu suoraan ER-mallista MySQL Workbenchin Forward Engineer -toiminnolla.
+Taulujen luontilauseet ovat tiedostossa kirjasto_luonti.sql.
+
+Tiedoston sisältö:
+  1. Datan syöttö         - INSERT-lauseet jokaiseen tauluun
+  2. Taulujen sisältö     - SELECT * jokaisesta taulusta
+  3. Vaatimusten testaus  - yksi kysely kutakin tehtävän vaatimusta kohti
+
+Missä tehtävän vaatimukset näkyvät:
+  - Ainakin kaksi samaa kirjaa (eri pääavaimilla)  -> kohta 3.1
+    The Hobbit on kahtena kappaleena: idKirja 1 ja 2 (viivakoodit 100001 ja 100002)
+  - Kirja, jossa on useampi kuin yksi tekijä       -> kohta 3.2
+    Good Omens: Terry Pratchett ja Neil Gaiman
+  - Lainaus, joka on vielä lainassa                -> kohta 3.3
+    Aku Ankalla on The Hobbit lainassa (Palautuspaiva = NULL)
+
+Lisäksi datassa on yksi jo palautettu lainaus (Iines Ankka, Good Omens) ja yksi
+asiakas, jolla ei ole lainoja (Mikki Hiiri), jotta kaikki yhteystyypit tulevat testatuiksi.
+
+
+
+1. DATAN SYÖTTÖ
+===============
+
+Hylly
+
+mysql> INSERT INTO Hylly (Tunnus, Aihe) VALUES
+    -> ('A1', 'Fantasia'),
+    -> ('B2', 'Lastenkirjat');
+Query OK, 2 rows affected (0.01 sec)
+Records: 2  Duplicates: 0  Warnings: 0
+
+
+Tekija
+
+mysql> INSERT INTO Tekija (Etunimi, Sukunimi, Syntymavuosi) VALUES
+    -> ('J.R.R.', 'Tolkien', 1892),
+    -> ('Terry', 'Pratchett', 1948),
+    -> ('Neil', 'Gaiman', 1960),
+    -> ('Tove', 'Jansson', 1914);
+Query OK, 4 rows affected (0.01 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+
+Teos
+
+mysql> INSERT INTO Teos (Nimi, Julkaisuvuosi, Kieli) VALUES
+    -> ('The Hobbit', 1937, 'englanti'),
+    -> ('Good Omens', 1990, 'englanti'),
+    -> ('Taikurin hattu', 1948, 'suomi');
+Query OK, 3 rows affected (0.00 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+
+Tekija_has_Teos (tekijät ja teokset yhdistävä välitaulu)
+
+mysql> INSERT INTO Tekija_has_Teos (Tekija_idTekija, Teos_idTeos, Rooli) VALUES
+    -> (1, 1, 'kirjailija'),
+    -> (2, 2, 'kirjailija'),
+    -> (3, 2, 'kirjailija'),
+    -> (4, 3, 'kirjailija');
+Query OK, 4 rows affected (0.01 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+
+Kirja (yksittäiset fyysiset kappaleet)
+
+mysql> INSERT INTO Kirja (Viivakoodi, Teos_idTeos, Hylly_idHylly) VALUES
+    -> ('100001', 1, 1),
+    -> ('100002', 1, 1),
+    -> ('100003', 2, 1),
+    -> ('100004', 3, 2);
+Query OK, 4 rows affected (0.01 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+
+Asiakas
+
+mysql> INSERT INTO Asiakas (Kirjastokortti, Etunimi, Sukunimi, Osoite, Sahkoposti) VALUES
+    -> ('K001', 'Aku', 'Ankka', 'Ankkalinna 313', 'aku@ankkalinna.fi'),
+    -> ('K002', 'Iines', 'Ankka', 'Ankkalinna 315', 'iines@ankkalinna.fi'),
+    -> ('K003', 'Mikki', 'Hiiri', 'Ankkalinna 316', NULL);
+Query OK, 3 rows affected (0.01 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+
+Lainaus
+(Ensimmäinen lainaus käyttää CURDATE()- ja DATE_ADD()-funktioita: laina alkaa tänään,
+eräpäivä on 30 päivän päästä, ja Palautuspaiva on NULL eli kirja on vielä lainassa.)
+
+mysql> INSERT INTO Lainaus (Kirja_idKirja, Asiakas_idAsiakas, Lainauspaiva, Erapaiva, Palautuspaiva) VALUES
+    -> (1, 1, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 30 DAY), NULL),
+    -> (3, 2, '2026-10-01', '2026-10-31', '2026-10-20');
+Query OK, 2 rows affected (0.01 sec)
+Records: 2  Duplicates: 0  Warnings: 0
+
+
+
+2. TAULUJEN SISÄLTÖ
+===================
+
+mysql> SELECT * FROM Hylly;
++---------+--------+--------------+
+| idHylly | Tunnus | Aihe         |
++---------+--------+--------------+
+|       1 | A1     | Fantasia     |
+|       2 | B2     | Lastenkirjat |
++---------+--------+--------------+
+2 rows in set (0.00 sec)
+
+mysql> SELECT * FROM Tekija;
++----------+---------+-----------+--------------+
+| idTekija | Etunimi | Sukunimi  | Syntymavuosi |
++----------+---------+-----------+--------------+
+|        1 | J.R.R.  | Tolkien   |         1892 |
+|        2 | Terry   | Pratchett |         1948 |
+|        3 | Neil    | Gaiman    |         1960 |
+|        4 | Tove    | Jansson   |         1914 |
++----------+---------+-----------+--------------+
+4 rows in set (0.00 sec)
+
+mysql> SELECT * FROM TEOS;
++--------+----------------+---------------+----------+
+| idTeos | Nimi           | Julkaisuvuosi | Kieli    |
++--------+----------------+---------------+----------+
+|      1 | The Hobbit     |          1937 | englanti |
+|      2 | Good Omens     |          1990 | englanti |
+|      3 | Taikurin hattu |          1948 | suomi    |
++--------+----------------+---------------+----------+
+3 rows in set (0.00 sec)
+
+mysql> SELECT * FROM TEKIJA_HAS_TEOS;
++-----------------+-------------+------------+
+| Tekija_idTekija | Teos_idTeos | Rooli      |
++-----------------+-------------+------------+
+|               1 |           1 | kirjailija |
+|               2 |           2 | kirjailija |
+|               3 |           2 | kirjailija |
+|               4 |           3 | kirjailija |
++-----------------+-------------+------------+
+4 rows in set (0.00 sec)
+
+mysql> SELECT * FROM KIRJA;
++---------+------------+-------------+---------------+
+| idKirja | Viivakoodi | Teos_idTeos | Hylly_idHylly |
++---------+------------+-------------+---------------+
+|       1 | 100001     |           1 |             1 |
+|       2 | 100002     |           1 |             1 |
+|       3 | 100003     |           2 |             1 |
+|       4 | 100004     |           3 |             2 |
++---------+------------+-------------+---------------+
+4 rows in set (0.00 sec)
+
+mysql> SELECT * FROM Asiakas;
++-----------+----------------+---------+----------+----------------+---------------------+
+| idAsiakas | Kirjastokortti | Etunimi | Sukunimi | Osoite         | Sahkoposti          |
++-----------+----------------+---------+----------+----------------+---------------------+
+|         1 | K001           | Aku     | Ankka    | Ankkalinna 313 | aku@ankkalinna.fi   |
+|         2 | K002           | Iines   | Ankka    | Ankkalinna 315 | iines@ankkalinna.fi |
+|         3 | K003           | Mikki   | Hiiri    | Ankkalinna 316 | NULL                |
++-----------+----------------+---------+----------+----------------+---------------------+
+3 rows in set (0.00 sec)
+
+mysql> SELECT * FROM lainaus;
++-----------+---------------+-------------------+--------------+------------+---------------+
+| idLainaus | Kirja_idKirja | Asiakas_idAsiakas | Lainauspaiva | Erapaiva   | Palautuspaiva |
++-----------+---------------+-------------------+--------------+------------+---------------+
+|         1 |             1 |                 1 | 2026-11-24   | 2026-12-24 | NULL          |
+|         2 |             3 |                 2 | 2026-10-01   | 2026-10-31 | 2026-10-20    |
++-----------+---------------+-------------------+--------------+------------+---------------+
+2 rows in set (0.00 sec)
+
+
+
+3. VAATIMUSTEN TESTAUS
+======================
+
+3.1 Ainakin kaksi samaa kirjaa, jotka on tallennettu eri pääavaimille
+
+The Hobbit on kirjastossa kahtena kappaleena: idKirja 1 ja 2.
+Molemmat viittaavat samaan teokseen (idTeos 1), mutta ovat eri rivejä eri viivakoodeilla.
+
+mysql> SELECT idKirja, Viivakoodi, Nimi
+    -> FROM Kirja
+    -> JOIN Teos ON Kirja.Teos_idTeos = Teos.idTeos;
++---------+------------+----------------+
+| idKirja | Viivakoodi | Nimi           |
++---------+------------+----------------+
+|       1 | 100001     | The Hobbit     |
+|       2 | 100002     | The Hobbit     |
+|       3 | 100003     | Good Omens     |
+|       4 | 100004     | Taikurin hattu |
++---------+------------+----------------+
+4 rows in set (0.00 sec)
+
+
+
+3.2 Kirja, jossa on useampi kuin yksi tekijä
+
+Good Omensilla on kaksi tekijää: Terry Pratchett ja Neil Gaiman.
+Tekijät on liitetty teokseen välitaulun Tekija_has_Teos kautta (monesta moneen -yhteys).
+
+mysql> SELECT Nimi, Etunimi, Sukunimi, Rooli
+    -> FROM Teos
+    -> JOIN Tekija_has_Teos ON Teos.idTeos = Tekija_has_Teos.Teos_idTeos
+    -> JOIN Tekija ON Tekija.idTekija = Tekija_has_Teos.Tekija_idTekija;
++----------------+---------+-----------+------------+
+| Nimi           | Etunimi | Sukunimi  | Rooli      |
++----------------+---------+-----------+------------+
+| The Hobbit     | J.R.R.  | Tolkien   | kirjailija |
+| Good Omens     | Terry   | Pratchett | kirjailija |
+| Good Omens     | Neil    | Gaiman    | kirjailija |
+| Taikurin hattu | Tove    | Jansson   | kirjailija |
++----------------+---------+-----------+------------+
+4 rows in set (0.00 sec)
+
+
+
+3.3 Lainaustapahtuma, jossa asiakas on lainannut kirjan ja se on vielä lainassa
+
+Kirja on lainassa, kun lainauksen Palautuspaiva on NULL.
+Kysely palauttaa vain Akun lainan. Iineksen laina ei näy, koska se on jo palautettu.
+
+mysql> SELECT Etunimi, Sukunimi, Nimi, Viivakoodi, Lainauspaiva, Erapaiva
+    -> FROM Lainaus
+    -> JOIN Asiakas ON Lainaus.Asiakas_idAsiakas = Asiakas.idAsiakas
+    -> JOIN Kirja ON Lainaus.Kirja_idKirja = Kirja.idKirja
+    -> JOIN Teos ON Kirja.Teos_idTeos = Teos.idTeos
+    -> WHERE Palautuspaiva IS NULL;
++---------+----------+------------+------------+--------------+------------+
+| Etunimi | Sukunimi | Nimi       | Viivakoodi | Lainauspaiva | Erapaiva   |
++---------+----------+------------+------------+--------------+------------+
+| Aku     | Ankka    | The Hobbit | 100001     | 2026-11-24   | 2026-12-24 |
++---------+----------+------------+------------+--------------+------------+
+1 row in set (0.00 sec)

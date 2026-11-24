@@ -1,0 +1,153 @@
+Aliohjelmat, tehtävä 14d
+========================
+
+OHJE ARVIOIJALLE
+
+Tehtävä: Tee opintorekisteritietokantaan aliohjelma, joka lisää uuden opintosuorituksen.
+Syötteeksi annetaan opiskelijan etunimi, sukunimi, kurssikoodi ja arvosana.
+Aliohjelman pitää tarkistaa, että opiskelija ja opintojakso ovat olemassa ja että
+arvosana on välillä 0 - 5.
+
+Tietokanta: test_db (arviointitietokanta: Opiskelija, Opintojakso, Arviointi)
+
+Tiedoston sisältö:
+  1. Aliohjelman LisaaSuoritus luonti
+  2. Testit: yksi onnistunut lisäys ja jokainen kolmesta virhetarkistuksesta
+  3. Tarkistus: lisätty suoritus näkyy Arviointi-taulussa
+
+Mitä kannattaa katsoa:
+  - Kohta 1: tarkistukset ovat IF / ELSEIF -rakenteessa, ja INSERT tehdään vain,
+    jos kaikki tarkistukset menevät läpi
+  - Kohta 2: neljä CALL-kutsua ja niiden viestit
+  - Kohta 3: uusi suoritus (Roope Ankka, Linux-hallinta, 3)
+
+
+
+1. ALIOHJELMAN LUONTI
+=====================
+
+mysql> USE test_db;
+Database changed
+
+mysql> DELIMITER //
+mysql> CREATE PROCEDURE LisaaSuoritus (
+    -> IN p_etunimi VARCHAR(45),
+    -> IN p_sukunimi VARCHAR(45),
+    -> IN p_koodi VARCHAR(45),
+    -> IN p_arvosana TINYINT)
+    -> BEGIN
+    -> DECLARE OpiskelijaID INT DEFAULT 0;
+    -> DECLARE JaksoID INT DEFAULT 0;
+    -> SELECT idOpiskelija INTO OpiskelijaID FROM Opiskelija
+    -> WHERE Etunimi = p_etunimi AND Sukunimi = p_sukunimi LIMIT 1;
+    -> SELECT idOpintojakso INTO JaksoID FROM Opintojakso
+    -> WHERE Koodi = p_koodi LIMIT 1;
+    -> IF OpiskelijaID = 0 THEN
+    -> SELECT 'Virhe: opiskelijaa ei loydy' AS Viesti;
+    -> ELSEIF JaksoID = 0 THEN
+    -> SELECT 'Virhe: opintojaksoa ei loydy' AS Viesti;
+    -> ELSEIF p_arvosana IS NULL OR p_arvosana < 0 OR p_arvosana > 5 THEN
+    -> SELECT 'Virhe: arvosanan pitaa olla valilla 0-5' AS Viesti;
+    -> ELSE
+    -> INSERT INTO Arviointi (Paivamaara, Arvosana, idOpiskelija, idOpintojakso)
+    -> VALUES (CURDATE(), p_arvosana, OpiskelijaID, JaksoID);
+    -> SELECT 'Suoritus lisatty' AS Viesti;
+    -> END IF;
+    -> END //
+Query OK, 0 rows affected (0.01 sec)
+
+mysql> DELIMITER ;
+
+Toiminta lyhyesti:
+  - Opiskelijan ja opintojakson ID haetaan nimen ja kurssikoodin perusteella (SELECT ... INTO).
+    Jos riviä ei löydy, muuttuja jää arvoon 0.
+  - Tarkistukset tehdään järjestyksessä: opiskelija, opintojakso, arvosana.
+  - Suoritus lisätään vain, jos kaikki tarkistukset menevät läpi. Päivämääräksi tulee CURDATE().
+
+
+
+2. TESTIT
+=========
+
+2.1 Onnistunut lisäys: Roope Ankka saa Linux-hallinnasta (IN00CT06) arvosanan 3
+
+mysql> CALL LisaaSuoritus('Roope', 'Ankka', 'IN00CT06', 3);
++------------------+
+| Viesti           |
++------------------+
+| Suoritus lisatty |
++------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+
+2.2 Virhetarkistus: opiskelijaa ei ole tietokannassa
+
+mysql> CALL LisaaSuoritus('Pelle', 'Peloton', 'IN00CT06', 3);
++-----------------------------+
+| Viesti                      |
++-----------------------------+
+| Virhe: opiskelijaa ei loydy |
++-----------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+
+2.3 Virhetarkistus: opintojaksoa ei ole tietokannassa
+
+mysql> CALL LisaaSuoritus('Roope', 'Ankka', 'XXX999', 3);
++------------------------------+
+| Viesti                       |
++------------------------------+
+| Virhe: opintojaksoa ei loydy |
++------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+
+2.4 Virhetarkistus: arvosana ei ole välillä 0 - 5
+
+mysql> CALL LisaaSuoritus('Roope', 'Ankka', 'IN00CT06', 7);
++-----------------------------------------+
+| Viesti                                  |
++-----------------------------------------+
+| Virhe: arvosanan pitaa olla valilla 0-5 |
++-----------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+
+
+3. TARKISTUS: LISÄTTY SUORITUS ARVIOINTI-TAULUSSA
+=================================================
+
+Huom: Roope Ankan Linux-hallinta näkyy kahdesti, koska onnistunut testi (2.1) ajettiin
+myös kertaalleen aiemmassa istunnossa ennen tätä tallennusta. Virhetestit 2.2 - 2.4
+eivät lisänneet tauluun yhtään riviä.
+
+mysql> SELECT Etunimi, Sukunimi, Arvosana, Paivamaara, Nimi
+    -> FROM Arviointi
+    -> JOIN Opiskelija USING(idOpiskelija)
+    -> JOIN Opintojakso USING(idOpintojakso);
++---------+----------+----------+------------+---------------------------+
+| Etunimi | Sukunimi | Arvosana | Paivamaara | Nimi                      |
++---------+----------+----------+------------+---------------------------+
+| Aku     | Ankka    |        3 | 2026-11-10 | Tietokannat ja rajapinnat |
+| Aku     | Ankka    |        2 | 2026-11-12 | Linux-hallinta            |
+| Aku     | Ankka    |        0 | 2026-11-14 | Ruotsin kieli             |
+| Roope   | Ankka    |        5 | 2026-11-10 | Tietokannat ja rajapinnat |
+| Roope   | Ankka    |        4 | 2026-11-12 | Olio-ohjelmointi          |
+| Roope   | Ankka    |        3 | 2026-11-24 | Linux-hallinta            |
+| Roope   | Ankka    |        3 | 2026-11-24 | Linux-hallinta            |
+| Iines   | Ankka    |        4 | 2026-11-10 | Tietokannat ja rajapinnat |
+| Iines   | Ankka    |        3 | 2026-11-14 | Matematiikka 2            |
+| Mikki   | Hiiri    |        5 | 2026-11-10 | Tietokannat ja rajapinnat |
+| Mikki   | Hiiri    |        4 | 2026-11-12 | Linux-hallinta            |
+| Hessu   | Hopo     |        5 | 2026-11-12 | Olio-ohjelmointi          |
+| Hessu   | Hopo     |        1 | 2026-11-10 | Tietokannat ja rajapinnat |
++---------+----------+----------+------------+---------------------------+
+13 rows in set (0.00 sec)
