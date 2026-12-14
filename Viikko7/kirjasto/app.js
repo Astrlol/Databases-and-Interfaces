@@ -5,6 +5,7 @@ var logger = require('morgan');
 
 const bookRouter = require('./routes/book');
 const borrowerRouter = require('./routes/borrower');
+const userRouter = require('./routes/user');
 
 var app = express();
 
@@ -16,5 +17,6 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/book', bookRouter);
 app.use('/borrower', borrowerRouter);
+app.use('/user', userRouter);
 
 module.exports = app;
