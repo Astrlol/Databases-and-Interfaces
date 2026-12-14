@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const user = require('../models/user_model');
+const model = require('../models/user_model');
 
 router.get('/', function (request, response) {
-  user.getAll(function (err, dbResult) {
+  model.getAll(function (err, dbResult) {
     if (err) {
       response.status(500).json(err);
     } else {
@@ -13,7 +13,7 @@ router.get('/', function (request, response) {
 });
 
 router.get('/:id', function (request, response) {
-  user.getOne(request.params.id, function (err, dbResult) {
+  model.getOne(request.params.id, function (err, dbResult) {
     if (err) {
       response.status(500).json(err);
     } else {
@@ -23,7 +23,7 @@ router.get('/:id', function (request, response) {
 });
 
 router.post('/', function (request, response) {
-  user.add(request.body, function (err, dbResult) {
+  model.add(request.body, function (err, dbResult) {
     if (err) {
       response.status(500).json(err);
     } else {
@@ -32,8 +32,8 @@ router.post('/', function (request, response) {
   });
 });
 
-router.delete('/:id', function (request, response) {
-  user.delete(request.params.id, function (err, dbResult) {
+router.put('/:id', function (request, response) {
+  model.update(request.params.id, request.body, function (err, dbResult) {
     if (err) {
       response.status(500).json(err);
     } else {
@@ -42,8 +42,8 @@ router.delete('/:id', function (request, response) {
   });
 });
 
-router.put('/:id', function (request, response) {
-  user.update(request.params.id, request.body, function (err, dbResult) {
+router.delete('/:id', function (request, response) {
+  model.delete(request.params.id, function (err, dbResult) {
     if (err) {
       response.status(500).json(err);
     } else {
